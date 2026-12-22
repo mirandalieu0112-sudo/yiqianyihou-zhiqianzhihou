@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>保齡球大挑戰：以前 / 以後 vs. 之前 / 之後 BOWLING NGỮ PHÁP</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for sound effects & cheerful bowling alley BGM -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Noto Serif TC for Traditional Chinese, Mulish for Vietnamese -->
+    <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;800;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Mulish', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            user-select: none;
+            background: radial-gradient(circle at top, #1e1b4b 0%, #0f172a 55%, #020617 100%);
+            min-height: 100vh;
+            color: #f8fafc;
+        }
+
+        .font-zh {
+            font-family: 'BiauKai', 'DFKai-SB', 'KaiTi', 'Noto Serif TC', serif;
+        }
+
+        /* Neon Lane Side Lights */
+        .neon-strip-left {
+            box-shadow: 0 0 18px #ec4899, 0 0 36px #a855f7;
+            background: linear-gradient(180deg, #ec4899, #a855f7, #38bdf8, #ec4899);
+            background-size: 100% 200%;
+            animation: neonFlow 4s linear infinite;
+        }
+        .neon-strip-right {
+            box-shadow: 0 0 18px #38bdf8, 0 0 36px #a855f7;
+            background: linear-gradient(180deg, #38bdf8, #a855f7, #ec4899, #38bdf8);
+            background-size: 100% 200%;
+            animation: neonFlow 4s linear infinite reverse;
+        }
+        @keyframes neonFlow {
+            0% { background-position: 0% 0%; }
+            100% { background-position: 0% 200%; }
+        }
+
+        /* Warm Oak Wooden Bowling Lane */
+        .bowling-lane {
+            background: linear-gradient(180deg, #b87b44 0%, #d9a066 45%, #c68b52 100%);
+            position: relative;
+            box-shadow: inset 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 -10px 25px rgba(0, 0, 0, 0.3);
+        }
+        .bowling-lane::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: repeating-linear-gradient(
+                90deg,
+                rgba(120, 53, 15, 0.14) 0px,
+                rgba(120, 53, 15, 0.14) 2px,
+                transparent 2px,
+                transparent 28px
+            );
+            pointer-events: none;
+        }
+
+        /* Cute Wooden Bowling Pin Button */
+        .pin-btn {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+        }
+        .pin-btn:hover {
+            transform: translateY(-8px) scale(1.06);
+            filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.55));
+        }
+        .pin-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Strike pin scatter animation */
+        @keyframes pinStrike {
+            0% { transform: scale(1) rotate(0deg); opacity: 1; }
+            40% { transform: translateY(-50px) rotate(140deg) scale(1.2); opacity: 1; }
+            100% { transform: translateY(-120px) rotate(320deg) scale(0.4); opacity: 0; }
+        }
+        .pin-strike {
+            animation: pinStrike 0.65s ease-out forwards !important;
+        }
+
+        /* Wrong shake animation */
+        @keyframes pinShake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px) rotate(-5deg); }
+            40%, 80% { transform: translateX(10px) rotate(5deg); }
+        }
+        .pin-shake {
+            animation: pinShake 0.42s ease-in-out;
+        }
+
+        /* Score pop animation */
+        @keyframes scorePop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.42); color: #fde047; text-shadow: 0 0 14px #facc15; }
+            100% { transform: scale(1); }
+        }
+        .score-pop {
+            animation: scorePop 0.45s ease-out;
+        }
+
+        /* Strike praise banner */
+        @keyframes strikeBanner {
+            0% { transform: translate(-50%, -40%) scale(0.4) rotate(-8deg); opacity: 0; }
+            20% { transform: translate(-50%, -50%) scale(1.1) rotate(2deg); opacity: 1; }
+            80% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+            100% { transform: translate(-50%, -65%) scale(0.85); opacity: 0; }
+        }
+        .strike-animate {
+            animation: strikeBanner 1.35s ease-out forwards;
+        }
+
+        /* Glossy rolling bowling ball */
+        #rolling-ball {
+            position: fixed;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 45;
+            opacity: 0;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.65), inset -8px -8px 14px rgba(0, 0, 0, 0.5), inset 6px 6px 10px rgba(255, 255, 255, 0.45);
+        }
+
+        #firework-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 60;
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); border-radius: 99px; }
+        ::-webkit-scrollbar-thumb { background: rgba(168, 85, 247, 0.6); border-radius: 99px; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between relative p-2 sm:p-4">
+
+    <canvas id="firework-canvas"></canvas>
+
+    <!-- Rolling Bowling Ball Overlay -->
+    <div id="rolling-ball" class="flex items-center justify-center bg-gradient-to-br from-purple-500 via-pink-600 to-indigo-950">
+        <div class="grid grid-cols-2 gap-1 -mt-2">
+            <span class="w-2 h-2 rounded-full bg-slate-950"></span>
+            <span class="w-2 h-2 rounded-full bg-slate-950"></span>
+            <span class="w-2 h-2 rounded-full bg-slate-950 col-span-2 mx-auto"></span>
+        </div>
+    </div>
+
+    <!-- Top HUD -->
+    <header class="w-full max-w-5xl bg-slate-900/85 backdrop-blur-md rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-2 border-purple-500/60 shadow-[0_0_25px_rgba(168,85,247,0.3)] z-20 mb-3">
+        <div class="flex items-center gap-3 min-w-0">
+            <span class="text-4xl drop-shadow">🎳</span>
+            <div class="min-w-0">
+                <h1 class="text-base sm:text-xl font-black text-white leading-tight font-zh">
+                    保齡球大挑戰：以前 / 以後 vs. 之前 / 之後
+                    <span class="font-sans text-pink-400 text-xs sm:text-sm font-extrabold block sm:inline sm:ml-2">BOWLING NGỮ PHÁP</span>
+                </h1>
+                <p id="rank-subtitle" class="text-xs sm:text-sm text-sky-300 font-bold truncate">
+                    等級：保齡球新手 • Tân thủ Bowling (0 pts)
+                </p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- Music ON/OFF + Volume Slider -->
+            <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-800 border border-purple-400/50">
+                <button id="bgm-btn" type="button" onclick="toggleBGM()" class="text-purple-200 text-xs sm:text-sm font-bold cursor-pointer hover:text-amber-300">
+                    🎵 音樂 OFF
+                </button>
+                <input id="bgm-volume" type="range" min="-36" max="-6" value="-20" step="1" oninput="updateBGMVolume(this.value)" title="Điều chỉnh âm lượng nhạc nền" class="w-16 sm:w-20 h-1.5 accent-pink-400 cursor-pointer">
+            </div>
+            <button type="button" onclick="openGrammarModal()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold shadow transition cursor-pointer">
+                📚 語法理論
+            </button>
+            <button type="button" onclick="openLeaderboardModal()" class="px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs sm:text-sm font-extrabold shadow transition cursor-pointer">
+                🏆 排行榜
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="w-full max-w-5xl flex-1 flex flex-col items-center justify-center z-20">
+
+        <!-- START SCREEN -->
+        <section id="start-screen" class="w-full bg-slate-900/85 backdrop-blur-lg rounded-3xl p-5 sm:p-8 border-2 border-pink-500/60 shadow-2xl">
+            <div class="text-center mb-6">
+                <span class="inline-block px-4 py-1 rounded-full bg-purple-500/20 border border-purple-400 text-purple-200 text-xs font-extrabold tracking-widest mb-2">
+                    SÂN BOWLING NGỮ PHÁP • 華語互動保齡球
+                </span>
+                <h2 class="text-2xl sm:text-4xl font-black text-white font-zh mb-2">
+                    準備好擊出全倒 STRIKE 了嗎？
+                </h2>
+                <p class="text-slate-300 text-sm sm:text-base">
+                    Chọn đúng đáp án <b class="text-orange-400">以前</b> / <b class="text-pink-400">之前</b> / <b class="text-sky-400">以後</b> / <b class="text-emerald-400">之後</b> / <b class="text-amber-300">前</b> để ném bóng hạ gục chai gỗ trong 5 phút!
+                </p>
+            </div>
+
+            <div class="max-w-xl mx-auto space-y-4 mb-6">
+                <div>
+                    <label for="player-name-input" class="block text-sm font-bold text-amber-300 mb-1">
+                        👤 學生姓名 / Tên học sinh:
+                    </label>
+                    <input id="player-name-input" type="text" placeholder="輸入你的名字 (VD: Gia Huy)..."
+                        class="w-full px-4 py-3 rounded-xl bg-slate-950 border-2 border-purple-500/60 focus:border-amber-400 focus:outline-none text-white font-bold text-base">
+                </div>
+
+                <div class="bg-slate-950/70 rounded-2xl p-4 space-y-3 border border-slate-700">
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-sm font-bold text-slate-200">顯示漢語拼音 (Hiện Pinyin)</span>
+                        <input id="pinyin-toggle" type="checkbox" checked class="w-5 h-5 accent-amber-400 cursor-pointer">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-sm font-bold text-slate-200">顯示越南語翻譯 (Hiện gợi ý dịch Việt)</span>
+                        <input id="vi-toggle" type="checkbox" checked class="w-5 h-5 accent-emerald-400 cursor-pointer">
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button type="button" onclick="startGame()" class="px-8 py-4 rounded-2xl bg-gradient-to-r from-pink-600 via-purple-600 to-sky-500 hover:brightness-110 text-white font-black text-lg sm:text-xl shadow-[0_0_25px_rgba(236,72,153,0.6)] transition transform hover:scale-105 active:scale-95 cursor-pointer">
+                    🚀 開始打保齡球
+                </button>
+                <button type="button" onclick="openGrammarModal()" class="px-6 py-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-base sm:text-lg shadow-lg transition cursor-pointer">
+                    📚 語法理論 Lý thuyết
+                </button>
+                <button type="button" onclick="openLeaderboardModal()" class="px-6 py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border-2 border-pink-500 text-pink-300 font-black text-base sm:text-lg transition cursor-pointer">
+                    🏆 排行榜 BXH
+                </button>
+            </div>
+        </section>
+
+        <!-- GAME SCREEN -->
+        <section id="game-screen" class="hidden w-full flex flex-col gap-3">
+
+            <!-- HUD Scoreboard & Tabs -->
+            <div class="w-full bg-slate-900/85 backdrop-blur-md rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border border-purple-500/50">
+                <div>
+                    <p id="hud-player" class="text-white font-black text-base">🎳 勇者</p>
+                    <p id="hud-progress" class="text-sky-300 text-xs font-bold">第 1 / 15 題</p>
+                </div>
+
+                <div class="flex items-center gap-5 sm:gap-7">
+                    <div class="text-center">
+                        <p class="text-[11px] uppercase text-slate-400 font-bold">分數 Điểm</p>
+                        <p id="hud-score" class="text-2xl sm:text-3xl font-black text-amber-300">0</p>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-[11px] uppercase text-slate-400 font-bold">連擊 Combo</p>
+                        <p id="hud-combo" class="text-2xl sm:text-3xl font-black text-pink-400">
+                            0<span id="combo-badge" class="hidden ml-1 text-xs px-1.5 py-0.5 rounded bg-amber-300 text-slate-950 font-black align-middle">2X</span>
+                        </p>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-[11px] uppercase text-slate-400 font-bold">時間 Thời gian</p>
+                        <p id="hud-timer" class="text-2xl sm:text-3xl font-black text-sky-300">05:00</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="tab-btn-bowling" onclick="switchPlayTab('bowling')" class="px-3 py-1.5 rounded-xl bg-purple-600 text-white text-xs font-extrabold transition cursor-pointer">
+                        🎳 保齡球填空 (15)
+                    </button>
+                    <button type="button" id="tab-btn-passage" onclick="switchPlayTab('passage')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-extrabold transition cursor-pointer">
+                        📝 短文填空 (7)
+                    </button>
+                    <button type="button" onclick="endGame()" class="px-3 py-1.5 rounded-xl bg-rose-600/85 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer">
+                        結束結算
+                    </button>
+                </div>
+            </div>
+
+            <!-- MODE 1: BOWLING FILL-IN-THE-BLANK -->
+            <div id="bowling-mode-panel" class="flex flex-col gap-3">
+                <!-- Question Card -->
+                <div class="w-full bg-gradient-to-b from-slate-900 to-slate-950 border-4 border-purple-500/70 rounded-3xl p-4 sm:p-6 text-center shadow-[0_0_25px_rgba(168,85,247,0.25)]">
+                    <p id="question-text" class="font-zh text-2xl sm:text-4xl font-black text-white leading-relaxed mb-1"></p>
+                    <p id="question-pinyin" class="text-sm sm:text-lg font-bold text-amber-300 mb-2"></p>
+                    <p id="question-vi" class="text-sm sm:text-base font-bold text-emerald-300 italic mb-3"></p>
+
+                    <div class="flex flex-wrap items-center justify-center gap-2">
+                        <button type="button" onclick="speakCurrentSentence()" class="px-4 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm shadow cursor-pointer">
+                            🔊 聽句子 (zh-TW)
+                        </button>
+                        <span id="hint-banner" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400 text-rose-200 font-bold text-xs sm:text-sm"></span>
+                    </div>
+                </div>
+
+                <!-- Bowling Alley Lane -->
+                <div class="w-full flex items-stretch rounded-3xl overflow-hidden border-2 border-slate-700 shadow-2xl">
+                    <div class="w-3 sm:w-5 neon-strip-left shrink-0"></div>
+                    <div class="w-3 sm:w-6 bg-slate-900/95 shrink-0 border-r border-slate-700"></div>
+
+                    <div class="bowling-lane flex-1 flex flex-col justify-between p-4 sm:p-6 min-h-[290px] sm:min-h-[330px]">
+                        <!-- 5 Cute Wooden Bowling Pins -->
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 z-10 items-end">
+                            <!-- Pin 1: 以前 -->
+                            <button type="button" id="pin-以前" onclick="throwBall('以前', this)" class="pin-btn flex flex-col items-center cursor-pointer focus:outline-none">
+                                <div class="w-20 sm:w-24 bg-gradient-to-b from-amber-50 via-white to-amber-100 rounded-t-full rounded-b-2xl border-4 border-orange-500 shadow-xl flex flex-col items-center py-2.5 px-1">
+                                    <div class="w-10 h-2 bg-orange-500 rounded-full mb-1"></div>
+                                    <div class="w-12 h-1.5 bg-orange-400 rounded-full mb-2"></div>
+                                    <span class="font-zh text-3xl font-black text-orange-600 leading-none">以前</span>
+                                    <span id="pin-py-以前" class="text-[11px] font-bold text-slate-600 mt-1">yǐqián</span>
+                                </div>
+                            </button>
+
+                            <!-- Pin 2: 之前 -->
+                            <button type="button" id="pin-之前" onclick="throwBall('之前', this)" class="pin-btn flex flex-col items-center cursor-pointer focus:outline-none">
+                                <div class="w-20 sm:w-24 bg-gradient-to-b from-amber-50 via-white to-amber-100 rounded-t-full rounded-b-2xl border-4 border-pink-500 shadow-xl flex flex-col items-center py-2.5 px-1">
+                                    <div class="w-10 h-2 bg-pink-500 rounded-full mb-1"></div>
+                                    <div class="w-12 h-1.5 bg-pink-400 rounded-full mb-2"></div>
+                                    <span class="font-zh text-3xl font-black text-pink-600 leading-none">之前</span>
+                                    <span id="pin-py-之前" class="text-[11px] font-bold text-slate-600 mt-1">zhīqián</span>
+                                </div>
+                            </button>
+
+                            <!-- Pin 3: 以後 -->
+                            <button type="button" id="pin-以後" onclick="throwBall('以後', this)" class="pin-btn flex flex-col items-center cursor-pointer focus:outline-none">
+                                <div class="w-20 sm:w-24 bg-gradient-to-b from-amber-50 via-white to-amber-100 rounded-t-full rounded-b-2xl border-4 border-sky-500 shadow-xl flex flex-col items-center py-2.5 px-1">
+                                    <div class="w-10 h-2 bg-sky-500 rounded-full mb-1"></div>
+                                    <div class="w-12 h-1.5 bg-sky-400 rounded-full mb-2"></div>
+                                    <span class="font-zh text-3xl font-black text-sky-600 leading-none">以後</span>
+                                    <span id="pin-py-以後" class="text-[11px] font-bold text-slate-600 mt-1">yǐhòu</span>
+                                </div>
+                            </button>
+
+                            <!-- Pin 4: 之後 -->
+                            <button type="button" id="pin-之後" onclick="throwBall('之後', this)" class="pin-btn flex flex-col items-center cursor-pointer focus:outline-none">
+                                <div class="w-20 sm:w-24 bg-gradient-to-b from-amber-50 via-white to-amber-100 rounded-t-full rounded-b-2xl border-4 border-emerald-500 shadow-xl flex flex-col items-center py-2.5 px-1">
+                                    <div class="w-10 h-2 bg-emerald-500 rounded-full mb-1"></div>
+                                    <div class="w-12 h-1.5 bg-emerald-400 rounded-full mb-2"></div>
+                                    <span class="font-zh text-3xl font-black text-emerald-600 leading-none">之後</span>
+                                    <span id="pin-py-之後" class="text-[11px] font-bold text-slate-600 mt-1">zhīhòu</span>
+                                </div>
+                            </button>
+
+                            <!-- Pin 5: 前 -->
+                            <button type="button" id="pin-前" onclick="throwBall('前', this)" class="pin-btn col-span-2 sm:col-span-1 flex flex-col items-center cursor-pointer focus:outline-none">
+                                <div class="w-20 sm:w-24 bg-gradient-to-b from-amber-50 via-white to-amber-100 rounded-t-full rounded-b-2xl border-4 border-amber-500 shadow-xl flex flex-col items-center py-2.5 px-1">
+                                    <div class="w-10 h-2 bg-amber-500 rounded-full mb-1"></div>
+                                    <div class="w-12 h-1.5 bg-amber-400 rounded-full mb-2"></div>
+                                    <span class="font-zh text-3xl font-black text-amber-600 leading-none">前</span>
+                                    <span id="pin-py-前" class="text-[11px] font-bold text-slate-600 mt-1">qián</span>
+                                </div>
+                            </button>
+                        </div>
+
+                        <!-- Lane Arrows -->
+                        <div class="flex justify-center gap-6 sm:gap-10 my-4 opacity-50 pointer-events-none">
+                            <span class="text-amber-950 text-2xl sm:text-3xl font-black">▲</span>
+                            <span class="text-amber-950 text-2xl sm:text-3xl font-black">▲</span>
+                            <span class="text-amber-950 text-2xl sm:text-3xl font-black">▲</span>
+                            <span class="text-amber-950 text-2xl sm:text-3xl font-black">▲</span>
+                            <span class="text-amber-950 text-2xl sm:text-3xl font-black">▲</span>
+                        </div>
+
+                        <!-- Ball Start Spot -->
+                        <div id="ball-origin" class="flex flex-col items-center justify-center">
+                            <div class="w-12 h-12 rounded-full bg-gradient-to-br from-purple-500 via-pink-600 to-indigo-900 border-2 border-white/40 shadow-xl flex items-center justify-center">
+                                <div class="grid grid-cols-2 gap-1 -mt-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-950"></span>
+                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-950"></span>
+                                    <span class="w-1.5 h-1.5 rounded-full bg-slate-950 col-span-2 mx-auto"></span>
+                                </div>
+                            </div>
+                            <span class="text-[11px] font-black text-amber-950 mt-1 uppercase tracking-wider">Nhấn vào chai gỗ để ném!</span>
+                        </div>
+                    </div>
+
+                    <div class="w-3 sm:w-6 bg-slate-900/95 shrink-0 border-l border-slate-700"></div>
+                    <div class="w-3 sm:w-5 neon-strip-right shrink-0"></div>
+                </div>
+
+                <!-- Explanation & Next Bar -->
+                <div id="next-bar" class="hidden w-full bg-emerald-950/90 border-2 border-emerald-400 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-2xl">
+                    <div>
+                        <p id="explain-vi" class="text-emerald-200 font-bold text-sm sm:text-base"></p>
+                        <p id="explain-note" class="text-amber-300 font-semibold text-xs sm:text-sm mt-0.5"></p>
+                    </div>
+                    <button type="button" onclick="nextQuestion()" class="px-6 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-base shadow-lg shrink-0 cursor-pointer">
+                        下一題 ➡️
+                    </button>
+                </div>
+            </div>
+
+            <!-- MODE 2: SHORT PASSAGE CLOZE (7 BLANKS) -->
+            <div id="passage-mode-panel" class="hidden w-full bg-slate-900/90 backdrop-blur-lg rounded-3xl p-5 sm:p-7 border-2 border-purple-500/70 shadow-2xl space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-3">
+                    <div>
+                        <h3 class="text-lg sm:text-2xl font-black text-amber-300 font-zh">📝 短文填空 • Đoạn văn ngắn điền từ (7 chỗ trống)</h3>
+                        <p class="text-xs sm:text-sm text-slate-300">Chọn từ thích hợp (<b class="text-orange-300">以前</b>, <b class="text-pink-300">之前</b>, <b class="text-sky-300">以後</b>, <b class="text-emerald-300">之後</b>, <b class="text-amber-300">前</b>).</p>
+                    </div>
+                    <span id="passage-score-badge" class="hidden px-4 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400 text-emerald-300 font-black text-sm"></span>
+                </div>
+
+                <div class="font-zh text-xl sm:text-2xl leading-[2.4] text-white bg-slate-950/70 p-4 sm:p-6 rounded-2xl border border-slate-700">
+                    我 （１）
+                    <select id="p-blank-1" class="mx-1 px-2 py-1 rounded-xl bg-slate-800 border-2 border-purple-400 text-amber-300 font-bold text-lg focus:outline-none">
+                        <option value="">＿＿</option><option value="以前">以前</option><option value="之前">之前</option><option value="以後">以後</option><option value="之後">之後</option><option value="前">前</option>
+                    </select>
+                    住在越南的鄉下，小時候常常跟朋友一起在公園打球。兩年 （２）
+                    <select id="p-blank-2" class="mx-1 px-2 py-1 rounded-xl bg-slate-800 border-2 border-purple-400 text-amber-300 font-bold text-lg focus:outline-none">
+                        <option value="">＿＿</option><option value="以前">以前</option><option value="之前">之前</option><option value="以後">以後</option><option value="之後">之後</option><option value="前">前</option>
+                    </select>
+                    ，我開始在大學學中文，因為我一直想去臺灣讀書。現在我每天上課 （３）
+                    <select id="p-blank-3" class="mx-1 px-2 py-1 rounded-xl bg-slate-800 border-2 border-purple-400 text-amber-300 font-bold text-lg focus:outline-none">
+                        <option value="">＿＿</option><option value="以前">以前</option><option value="之前">之前</option><option value="以後">以後</option><option value="之後">之後</option><option value="前">前</option>
+                    </select>
+                    ，都會先看書、複習生詞。晚上睡覺 （４）
+                    <select id="p-blank-4" class="mx-1 px-2 py-1 rounded-xl bg-slate-800 border-2 border-purple-400 text-amber-300 font-bold text-lg focus:outline-none">
+                        <option value="">＿＿</option><option value="以前">以前</option><option value="之前">之前</option><option value="以後">以後</option><option value="之後">之後</option><option value="前">前</option>
+                    </select>
+                    ，我也喜歡聽十分鐘中文歌，覺得非常輕鬆。 （５）
+                    <select id="p-blank-5" class="mx-1 px-2 py-1 rounded-xl bg-slate-800 border-2 border-purple-400 text-amber-300 font-bold text-lg focus:outline-none">
+                        <option value="">＿＿</option><option value="以前">以前</option><option value="之前">之前</option><option value="以後">以後</option><option value="之後">之後</option><option value="前">前</option>
+                    </select>
+                    我覺得聲調有點難，常常聽不懂別人說的話，可是老師跟同學都一直幫我練習。下個月考完試 （６）
+                    <select id="p-blank-6" class="mx-1 px-2 py-1 rounded-xl bg-slate-800 border-2 border-purple-400 text-amber-300 font-bold text-lg focus:outline-none">
+                        <option value="">＿＿</option><option value="以前">以前</option><option value="之前">之前</option><option value="以後">以後</option><option value="之後">之後</option><option value="前">前</option>
+                    </select>
+                    ，我打算跟家人去臺灣旅遊。希望 （７）
+                    <select id="p-blank-7" class="mx-1 px-2 py-1 rounded-xl bg-slate-800 border-2 border-purple-400 text-amber-300 font-bold text-lg focus:outline-none">
+                        <option value="">＿＿</option><option value="以前">以前</option><option value="之前">之前</option><option value="以後">以後</option><option value="之後">之後</option><option value="前">前</option>
+                    </select>
+                    我能認識更多新朋友，把中文說得更好！
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button type="button" onclick="checkPassageAnswers()" class="px-8 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-sky-500 hover:brightness-110 text-slate-950 font-black text-base shadow-lg cursor-pointer">
+                        ✅ 檢查答案 (Kiểm tra điểm)
+                    </button>
+                    <button type="button" onclick="resetPassage()" class="px-6 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm border border-slate-600 cursor-pointer">
+                        🔄 重寫 (Làm lại)
+                    </button>
+                </div>
+
+                <div id="passage-feedback" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm"></div>
+            </div>
+        </section>
+
+        <!-- RESULT & TOP 3 PODIUM SCREEN -->
+        <section id="result-screen" class="hidden w-full bg-slate-900/90 backdrop-blur-lg rounded-3xl p-6 sm:p-8 border-2 border-amber-400 text-center shadow-2xl">
+            <h2 class="text-3xl sm:text-4xl font-black text-amber-300 mb-2 font-zh">
+                🎉 保齡球大挑戰結束！ LỄ TRAO HUY CHƯƠNG
+            </h2>
+            <p class="text-sky-100 mb-6 text-lg">
+                恭喜 <span id="result-name" class="text-white font-black"></span> 獲得 <span id="result-score" class="text-amber-300 font-black text-3xl">0</span> 分！
+            </p>
+            <div id="podium-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6"></div>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button type="button" onclick="resetToStart()" class="px-8 py-3 rounded-2xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-lg transition cursor-pointer">
+                    🔄 再玩一次 (Chơi lại)
+                </button>
+                <button type="button" onclick="openLeaderboardModal()" class="px-8 py-3 rounded-2xl bg-slate-800 border-2 border-pink-500 text-pink-300 font-black text-lg hover:bg-slate-700 transition cursor-pointer">
+                    🏆 查看完整排行榜
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- STRIKE Feedback Banner -->
+    <div id="strike-sign" class="hidden fixed top-1/2 left-1/2 z-50 pointer-events-none">
+        <div class="bg-slate-950 border-4 border-amber-400 rounded-3xl px-8 py-5 text-center shadow-[0_0_40px_rgba(250,204,21,0.7)]">
+            <p id="sign-zh" class="font-zh text-3xl sm:text-5xl font-black text-amber-300">STRIKE! 全倒！</p>
+            <p id="sign-vi" class="text-lg sm:text-xl font-extrabold text-pink-400 mt-1">Đỉnh quá luôn!</p>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="w-full max-w-5xl text-center py-3 mt-2 z-10">
+        <p class="text-xs text-slate-500/70 tracking-wider">阮欣妤與AI協助</p>
+    </footer>
+
+    <!-- Grammar / Theory Modal -->
+    <div id="grammar-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6">
+        <div class="w-full max-w-5xl max-h-[90vh] overflow-y-auto bg-slate-900 rounded-3xl p-5 sm:p-7 border-2 border-amber-400 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
+                <h3 class="text-lg sm:text-2xl font-black text-amber-300 font-zh">
+                    📚 語法理論：以前、之前、以後、之後
+                </h3>
+                <button type="button" onclick="closeGrammarModal()" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-rose-600 text-white font-bold cursor-pointer">✕</button>
+            </div>
+
+            <!-- 1. Comparison Table -->
+            <div class="mb-6">
+                <h4 class="text-base sm:text-lg font-black text-sky-300 mb-2">1. Bảng so sánh tổng quan</h4>
+                <div class="overflow-x-auto rounded-2xl border border-slate-700">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm text-slate-200">
+                        <thead>
+                            <tr class="bg-slate-800 text-amber-300">
+                                <th class="p-3 border-b border-slate-700">Từ vựng</th>
+                                <th class="p-3 border-b border-slate-700">Ý nghĩa chính</th>
+                                <th class="p-3 border-b border-slate-700">Thời gian / Ngữ cảnh</th>
+                                <th class="p-3 border-b border-slate-700">Cấu trúc thường gặp</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800 bg-slate-950/60">
+                            <tr>
+                                <td class="p-3 font-zh text-lg font-black text-orange-400 whitespace-nowrap">以前<br><span class="font-sans text-xs text-orange-200">(yǐqián)</span></td>
+                                <td class="p-3 font-bold">Trước đây, trước khi</td>
+                                <td class="p-3">Quá khứ xa (hồi nhỏ, 10–20 năm trước, hàng trăm năm trước) hoặc trước một mốc thời gian / hành động.</td>
+                                <td class="p-3 space-y-1">
+                                    <div>- Chủ ngữ + 以前 / 以前 + Chủ ngữ</div>
+                                    <div>- Mốc thời gian / V + 以前</div>
+                                    <div>- 以前的 + Danh từ / Đại từ</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="p-3 font-zh text-lg font-black text-pink-400 whitespace-nowrap">之前<br><span class="font-sans text-xs text-pink-200">(zhīqián)</span></td>
+                                <td class="p-3 font-bold">Trước đây không lâu, trước khi</td>
+                                <td class="p-3">Quá khứ gần (vài ngày, vài tuần, vài tháng đến vài năm trước) hoặc trước một sự kiện / độ tuổi.</td>
+                                <td class="p-3 space-y-1">
+                                    <div>- Chủ ngữ + 之前 / 之前 + Chủ ngữ</div>
+                                    <div>- Thời gian / Sự kiện / Tuổi + 之前</div>
+                                    <div>- 之前的 + Danh từ / Đại từ</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="p-3 font-zh text-lg font-black text-sky-400 whitespace-nowrap">以後<br><span class="font-sans text-xs text-sky-200">(yǐhòu)</span></td>
+                                <td class="p-3 font-bold">Sau này, sau khi</td>
+                                <td class="p-3">Sau một mốc thời gian / hành động cụ thể, hoặc nói chung về tương lai.</td>
+                                <td class="p-3 space-y-1">
+                                    <div>- Mốc thời gian / Cụm V + 以後</div>
+                                    <div>- Chủ ngữ + 以後 + Cụm V</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="p-3 font-zh text-lg font-black text-emerald-400 whitespace-nowrap">之後<br><span class="font-sans text-xs text-emerald-200">(zhīhòu)</span></td>
+                                <td class="p-3 font-bold">Sau đó</td>
+                                <td class="p-3">Dùng để nối tiếp sự việc xảy ra sau một việc khác (VD: <span class="font-zh">我以前去過美國，之後去了中國</span>).</td>
+                                <td class="p-3">- Sự việc A，之後 + Sự việc B</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2. Group Analysis -->
+            <h4 class="text-base sm:text-lg font-black text-pink-300 mb-3">2. Phân tích chi tiết từng nhóm</h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm text-slate-200 mb-6">
+                <!-- Group 1 -->
+                <div class="p-4 rounded-2xl bg-sky-950/50 border-2 border-sky-400/60 space-y-2.5">
+                    <h5 class="text-base font-black text-sky-300">🔹 Nhóm 1: 以前 (yǐqián) vs. 之前 (zhīqián)</h5>
+                    <div>
+                        <p class="font-bold text-amber-300">• Khác biệt về khoảng cách thời gian (遠近之別)</p>
+                        <p><b>以前</b>: Thời gian rất lâu về trước (hồi nhỏ, 10–20 năm trước, hàng trăm năm trước). Trái nghĩa: <span class="font-zh">現在</span>. VD: <span class="font-zh text-white">以前的社會很保守。</span></p>
+                        <p class="mt-1"><b>之前</b>: Thời gian chưa lâu lắm (vài ngày, tuần trước, tháng trước, vài năm trở lại). VD: <span class="font-zh text-white">莉莉和我之前是姐妹淘。</span></p>
+                    </div>
+                    <div>
+                        <p class="font-bold text-amber-300">• Vị trí trạng từ &amp; Dùng với 的</p>
+                        <p>Đặt trước hoặc sau Chủ ngữ: <span class="font-zh">以前他住在那座城市。 / 他以前住在那座城市。</span></p>
+                        <p><span class="font-zh">以前的我</span> (tôi ngày xưa) vs. <span class="font-zh">之前的我</span> (tôi dạo gần đây). Lịch sử xa xưa chỉ dùng <span class="font-zh text-orange-300">以前的皇帝</span>.</p>
+                    </div>
+                    <div>
+                        <p class="font-bold text-amber-300">• Mẹo bản xứ lược bỏ 以 / 之</p>
+                        <p>Sau khoảng thời gian / sự kiện / độ tuổi, người bản xứ thường chỉ giữ 「前」: <span class="font-zh text-emerald-300">五年前，小娜開始和我交往。</span></p>
+                    </div>
+                </div>
+
+                <!-- Group 2 -->
+                <div class="p-4 rounded-2xl bg-emerald-950/50 border-2 border-emerald-400/60 space-y-2.5">
+                    <h5 class="text-base font-black text-emerald-300">🔹 Nhóm 2: 以前 (yǐqián) vs. 以後 (yǐhòu)</h5>
+                    <div>
+                        <p class="font-bold text-amber-300">• Ý nghĩa từng chữ</p>
+                        <p><b>前 (qián)</b>: trước (<span class="font-zh">前天</span> hôm kia, <span class="font-zh">前年</span> năm kia).<br>
+                        <b>後 (hòu)</b>: sau (<span class="font-zh">後天</span> ngày kia, <span class="font-zh">後年</span> năm kia sau).<br>
+                        <b>以 (yǐ)</b>: tại một thời điểm hoặc vị trí nào đó.</p>
+                    </div>
+                    <div>
+                        <p class="font-bold text-amber-300">• Cấu trúc 1: Mốc thời gian / V + 以前 / 以後</p>
+                        <p><span class="font-zh text-white">星期三以前我沒空。</span> (Trước thứ Tư tôi không rảnh.)<br>
+                        <span class="font-zh text-white">星期三以後我有空。</span> (Sau thứ Tư tôi rảnh.)<br>
+                        <span class="font-zh text-white">睡覺以前他喜歡看書。</span> / <span class="font-zh text-white">到學校以後打電話給我。</span></p>
+                    </div>
+                    <div>
+                        <p class="font-bold text-amber-300">• Cấu trúc 2: Chủ ngữ + 以前 / 以後 + V</p>
+                        <p><span class="font-zh text-white">我以前不喜歡寫漢字。</span><br>
+                        <span class="font-zh text-white">以後我會讓你賺大錢。</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center">
+                <button type="button" onclick="closeGrammarModal(); startGame();" class="px-8 py-3 rounded-2xl bg-gradient-to-r from-pink-600 to-purple-600 text-white font-black text-lg shadow-lg hover:scale-105 transition cursor-pointer">
+                    🚀 開始打保齡球！
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaderboard Modal -->
+    <div id="leaderboard-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6">
+        <div class="w-full max-w-2xl max-h-[85vh] overflow-y-auto bg-slate-900 rounded-3xl p-5 sm:p-7 border-2 border-pink-500">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
+                <h3 class="text-xl sm:text-2xl font-black text-pink-400">
+                    🏆 課堂排行榜 • BẢNG XẾP HẠNG
+                </h3>
+                <button type="button" onclick="closeLeaderboardModal()" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-rose-600 text-white font-bold cursor-pointer">✕</button>
+            </div>
+            <div id="leaderboard-list" class="space-y-2 mb-5"></div>
+            <div class="flex justify-between items-center">
+                <button type="button" onclick="clearLeaderboard()" class="text-xs text-slate-400 hover:text-rose-400 underline cursor-pointer">清除紀錄 (Xóa BXH)</button>
+                <button type="button" onclick="closeLeaderboardModal()" class="px-5 py-2 rounded-xl bg-slate-800 text-white font-bold cursor-pointer">關閉 Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 15 Bowling Questions Data ---
+        const QUESTIONS = [
+            { text: "星期五＿＿＿我有很多作業要寫，所以不能跟你們去看電影。", pinyin: "Xīngqīwǔ ___ wǒ yǒu hěn duō zuòyè yào xiě, suǒyǐ bù néng gēn nǐmen qù kàn diànyǐng.", accepted: ["以前", "之前"], vi: "Trước thứ Sáu tôi có nhiều bài tập phải viết, nên không thể đi xem phim với các bạn.", explain: "Sau mốc thời gian 星期五 để chỉ \"trước thứ Sáu\"." },
+            { text: "＿＿＿我住在一間很舊的房子裡，現在搬到新家了。", pinyin: "___ wǒ zhù zài yì jiān hěn jiù de fángzi lǐ, xiànzài bān dào xīn jiā le.", accepted: ["以前"], vi: "Trước đây tôi sống trong một căn nhà rất cũ, bây giờ đã chuyển sang nhà mới rồi.", explain: "Quá khứ xa đối lập với 現在." },
+            { text: "大學畢業＿＿＿，我打算在臺灣找一份工作。", pinyin: "Dàxué bìyè ___, wǒ dǎsuàn zài Táiwān zhǎo yí fèn gōngzuò.", accepted: ["以後"], vi: "Sau khi tốt nghiệp đại học, tôi dự định tìm một công việc ở Đài Loan.", explain: "Sau khi tốt nghiệp đại học — dự định tương lai." },
+            { text: "五年＿＿＿，我還不會說中文，現在已經能用中文聊天了。", pinyin: "Wǔ nián ___, wǒ hái bú huì shuō Zhōngwén, xiànzài yǐjīng néng yòng Zhōngwén liáotiān le.", accepted: ["前", "以前", "之前"], vi: "5 năm trước tôi còn chưa biết nói tiếng Trung, bây giờ đã có thể trò chuyện bằng tiếng Trung rồi.", explain: "Sau khoảng thời gian 五年, nói tự nhiên nhất là 五年前." },
+            { text: "上個月我們還常一起吃飯，可是那次見面＿＿＿，他就回國了。", pinyin: "Shàng ge yuè wǒmen hái cháng yìqǐ chīfàn, kěshì nà cì jiànmiàn ___, tā jiù huíguó le.", accepted: ["之後", "以後"], vi: "Tháng trước chúng tôi còn thường ăn cơm cùng nhau, nhưng sau lần gặp đó anh ấy đã về nước rồi.", explain: "Nối tiếp sự việc sau lần gặp đó trong quá khứ." },
+            { text: "每天出門＿＿＿，別忘了檢查手機和錢包帶了沒有。", pinyin: "Měitiān chūmén ___, bié wàng le jiǎnchá shǒujī hé qiánbāo dài le méiyǒu.", accepted: ["以前", "之前"], vi: "Trước khi ra khỏi nhà mỗi ngày, đừng quên kiểm tra xem đã mang điện thoại và ví chưa.", explain: "Sau động từ 出門 để chỉ \"trước khi ra khỏi nhà\"." },
+            { text: "＿＿＿的我不太喜歡運動（một vài tuần trước），現在每天早上都去跑步了。", pinyin: "___ de wǒ bú tài xǐhuān yùndòng, xiànzài měitiān zǎoshang dōu qù pǎobù le.", accepted: ["之前"], vi: "Tôi của vài tuần trước không thích vận động lắm, bây giờ sáng nào cũng đi chạy bộ.", explain: "Chỉ khoảng thời gian gần đây — \"tôi của vài tuần trước\"." },
+            { text: "他兩天＿＿＿才剛買了一支新手機，怎麼今天就找不到了？", pinyin: "Tā liǎng tiān ___ cái gāng mǎi le yì zhī xīn shǒujī, zěnme jīntiān jiù zhǎo bú dào le?", accepted: ["前", "之前"], vi: "Anh ấy mới vừa mua điện thoại mới 2 ngày trước, sao hôm nay đã không tìm thấy rồi?", explain: "Sau khoảng thời gian ngắn 兩天, tự nhiên nhất là 兩天前." },
+            { text: "＿＿＿我小時候住在鄉下，每天都跟朋友去公園玩。", pinyin: "___ wǒ xiǎoshíhòu zhù zài xiāngxià, měitiān dōu gēn péngyou qù gōngyuán wán.", accepted: ["以前"], vi: "Hồi nhỏ tôi sống ở quê, ngày nào cũng đi công viên chơi với bạn bè.", explain: "Đi với 小時候 — hồi nhỏ, quá khứ xa." },
+            { text: "請你下課＿＿＿來辦公室找我，我們談談明天的考試。", pinyin: "Qǐng nǐ xiàkè ___ lái bàngōngshì zhǎo wǒ, wǒmen tántan míngtiān de kǎoshì.", accepted: ["以後"], vi: "Tan học xong em hãy đến văn phòng tìm thầy/cô nhé, chúng ta nói chuyện về bài thi ngày mai.", explain: "Sau khi tan học: 下課以後." },
+            { text: "我＿＿＿從來沒吃過臺灣菜，來臺灣才第一次吃到。", pinyin: "Wǒ ___ cónglái méi chī guò Táiwān cài, lái Táiwān cái dì-yī cì chī dào.", accepted: ["以前"], vi: "Trước đây tôi chưa từng ăn món Đài Loan, đến Đài Loan mới ăn lần đầu tiên.", explain: "Trải nghiệm trước đây cho đến khi đến Đài Loan." },
+            { text: "＿＿＿我會更努力練習聽力和口說，希望能考過 A2 考試。", pinyin: "___ wǒ huì gèng nǔlì liànxí tīnglì hé kǒushuō, xīwàng néng kǎoguò A2 kǎoshì.", accepted: ["以後"], vi: "Sau này tôi sẽ luyện tập nghe và nói chăm chỉ hơn, hy vọng có thể thi đỗ A2.", explain: "Kế hoạch, mục tiêu trong tương lai: \"sau này\"." },
+            { text: "到飯店＿＿＿，請先打電話告訴爸爸媽媽，讓他們放心。", pinyin: "Dào fàndiàn ___, qǐng xiān dǎ diànhuà gàosù bàba māma, ràng tāmen fàngxīn.", accepted: ["以後"], vi: "Sau khi đến khách sạn, hãy gọi điện báo cho bố mẹ trước để bố mẹ yên tâm.", explain: "Sau khi đến khách sạn: 到飯店以後." },
+            { text: "在三十歲＿＿＿，他希望可以存夠錢，帶家人出國旅遊。", pinyin: "Zài sānshí suì ___, tā xīwàng kěyǐ cún gòu qián, dài jiārén chūguó lǚyóu.", accepted: ["以前", "之前", "前"], vi: "Trước năm 30 tuổi, anh ấy hy vọng có thể tiết kiệm đủ tiền đưa gia đình đi du lịch nước ngoài.", explain: "Đứng sau độ tuổi 三十歲." },
+            { text: "這個地方很久＿＿＿是一間很大的學校，現在變成公園了。", pinyin: "Zhè ge dìfāng hěn jiǔ ___ shì yì jiān hěn dà de xuéxiào, xiànzài biànchéng gōngyuán le.", accepted: ["以前"], vi: "Nơi này rất lâu trước đây là một ngôi trường rất lớn, bây giờ đã biến thành công viên rồi.", explain: "Cụm cố định 很久以前 — rất lâu trước đây." }
+        ];
+
+        const PASSAGE_ANSWERS = [
+            { id: 1, valid: ["以前"], note: "Gắn với 小時候 — quá khứ xa." },
+            { id: 2, valid: ["前", "以前", "之前"], note: "Sau khoảng thời gian 兩年, nói tự nhiên là 兩年前." },
+            { id: 3, valid: ["以前", "之前"], note: "Trước khi vào học: 上課以前." },
+            { id: 4, valid: ["以前", "之前"], note: "Trước khi đi ngủ: 睡覺以前." },
+            { id: 5, valid: ["之前", "以前"], note: "Dạo trước khi mới học tiếng Hoa." },
+            { id: 6, valid: ["以後"], note: "Sau khi thi xong vào tháng sau: 考完試以後." },
+            { id: 7, valid: ["以後"], note: "Tương lai chung chung: 希望以後...." }
+        ];
+
+        const PRAISES = [
+            { zh: "STRIKE! 全倒！", vi: "Đỉnh quá luôn!" },
+            { zh: "太棒了！", vi: "Chuẩn không cần chỉnh!" },
+            { zh: "好球！", vi: "Cú ném tuyệt vời!" },
+            { zh: "太神啦！", vi: "Cao thủ Bowling!" }
+        ];
+
+        // --- Game State ---
+        let deck = [];
+        let currentQ = null;
+        let qIndex = 0;
+        let score = 0;
+        let combo = 0;
+        let timerSec = 300;
+        let timerInterval = null;
+        let isPlaying = false;
+        let isThrowing = false;
+        let bgmPlaying = false;
+        let bgmLoop = null;
+        let sfx = null;
+        let bgmSynth = null;
+        let bassSynth = null;
+        let leaderboard = [];
+
+        try {
+            leaderboard = JSON.parse(localStorage.getItem("bowling_grammar_lb") || "[]");
+        } catch (e) {
+            leaderboard = [];
+        }
+
+        // --- Safe Tone.js Initialization (only after user interaction) ---
+        function ensureAudio() {
+            if (typeof Tone === "undefined") return false;
+            try {
+                if (!sfx) {
+                    sfx = new Tone.PolySynth(Tone.Synth).toDestination();
+                    sfx.volume.value = -8;
+                }
+                if (!bgmSynth) {
+                    bgmSynth = new Tone.Synth({
+                        oscillator: { type: "triangle" },
+                        envelope: { attack: 0.04, decay: 0.16, sustain: 0.18, release: 0.35 }
+                    }).toDestination();
+                    const volEl = document.getElementById("bgm-volume");
+                    bgmSynth.volume.value = volEl ? parseFloat(volEl.value) : -20;
+                }
+                if (!bassSynth) {
+                    bassSynth = new Tone.Synth({
+                        oscillator: { type: "sine" },
+                        envelope: { attack: 0.03, decay: 0.2, sustain: 0.2, release: 0.3 }
+                    }).toDestination();
+                    bassSynth.volume.value = bgmSynth.volume.value - 2;
+                }
+                if (Tone.context.state !== "running") {
+                    Tone.start();
+                }
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function playRollSound() {
+            if (!ensureAudio()) return;
+            try { sfx.triggerAttackRelease("D3", "16n"); } catch (e) {}
+        }
+
+        function playStrikeSound() {
+            if (!ensureAudio()) return;
+            try {
+                sfx.triggerAttackRelease(["C5", "E5", "G5", "C6"], "8n");
+                setTimeout(function () {
+                    try { sfx.triggerAttackRelease(["G5", "B5", "D6"], "8n"); } catch (e) {}
+                }, 120);
+            } catch (e) {}
+        }
+
+        function playGutterSound() {
+            if (!ensureAudio()) return;
+            try {
+                sfx.triggerAttackRelease("A2", "8n");
+                setTimeout(function () {
+                    try { sfx.triggerAttackRelease("F2", "8n"); } catch (e) {}
+                }, 110);
+            } catch (e) {}
+        }
+
+        function startBGM() {
+            if (!ensureAudio()) return;
+            try {
+                if (bgmLoop) {
+                    Tone.Transport.start();
+                    bgmPlaying = true;
+                    document.getElementById("bgm-btn").textContent = "🎵 音樂 ON";
+                    return;
+                }
+                const melody = ["C5", "D5", "E5", "G5", "E5", "D5", "C5", "A4", "F4", "A4", "C5", "E5", "D5", "B4", "G4", "B4"];
+                const bass = ["C3", "G2", "A2", "E2", "F2", "C3", "G2", "D3"];
+                let step = 0;
+                bgmLoop = new Tone.Loop(function (time) {
+                    bgmSynth.triggerAttackRelease(melody[step % melody.length], "16n", time);
+                    if (step % 2 === 0) {
+                        bassSynth.triggerAttackRelease(bass[(step / 2) % bass.length], "8n", time);
+                    }
+                    step++;
+                }, "8n").start(0);
+                Tone.Transport.bpm.value = 122;
+                Tone.Transport.start();
+                bgmPlaying = true;
+                document.getElementById("bgm-btn").textContent = "🎵 音樂 ON";
+            } catch (e) {}
+        }
+
+        function toggleBGM() {
+            if (!bgmPlaying) {
+                startBGM();
+            } else {
+                try { Tone.Transport.pause(); } catch (e) {}
+                bgmPlaying = false;
+                document.getElementById("bgm-btn").textContent = "🔇 音樂 OFF";
+            }
+        }
+
+        function updateBGMVolume(val) {
+            const v = parseFloat(val);
+            if (bgmSynth) bgmSynth.volume.value = v;
+            if (bassSynth) bassSynth.volume.value = v - 2;
+        }
+
+        // --- Speech Synthesis (zh-TW) ---
+        function speakCurrentSentence() {
+            if (!currentQ || !("speechSynthesis" in window)) return;
+            window.speechSynthesis.cancel();
+            const fullText = currentQ.text.replace("＿＿＿", currentQ.accepted[0]);
+            const u = new SpeechSynthesisUtterance(fullText);
+            u.lang = "zh-TW";
+            u.rate = 0.88;
+            window.speechSynthesis.speak(u);
+        }
+
+        // --- Player Rank ---
+        function updateRank() {
+            let zh = "保齡球新手";
+            let vi = "Tân thủ Bowling";
+            if (score >= 220) {
+                zh = "全倒傳奇";
+                vi = "Huyền thoại Strike";
+            } else if (score >= 130) {
+                zh = "金牌投手";
+                vi = "Tay ném vàng";
+            } else if (score >= 60) {
+                zh = "連擊高手";
+                vi = "Cao thủ Combo";
+            }
+            document.getElementById("rank-subtitle").textContent = "等級：" + zh + " • " + vi + " (" + score + " pts)";
+        }
+
+        // --- Tab Switching ---
+        function switchPlayTab(tab) {
+            const isBowling = tab === "bowling";
+            document.getElementById("bowling-mode-panel").classList.toggle("hidden", !isBowling);
+            document.getElementById("passage-mode-panel").classList.toggle("hidden", isBowling);
+            document.getElementById("tab-btn-bowling").className = isBowling
+                ? "px-3 py-1.5 rounded-xl bg-purple-600 text-white text-xs font-extrabold transition cursor-pointer"
+                : "px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-extrabold transition cursor-pointer";
+            document.getElementById("tab-btn-passage").className = !isBowling
+                ? "px-3 py-1.5 rounded-xl bg-purple-600 text-white text-xs font-extrabold transition cursor-pointer"
+                : "px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-extrabold transition cursor-pointer";
+        }
+
+        // --- Start / Flow ---
+        function startGame() {
+            startBGM();
+            const nameInput = document.getElementById("player-name-input").value.trim();
+            const name = nameInput || "勇者 (Học sinh)";
+            document.getElementById("hud-player").textContent = "🎳 " + name;
+
+            score = 0;
+            combo = 0;
+            qIndex = 0;
+            timerSec = 300;
+            isPlaying = true;
+            isThrowing = false;
+            deck = QUESTIONS.slice().sort(function () { return Math.random() - 0.5; });
+
+            document.getElementById("hud-score").textContent = "0";
+            document.getElementById("hud-combo").innerHTML = '0<span id="combo-badge" class="hidden ml-1 text-xs px-1.5 py-0.5 rounded bg-amber-300 text-slate-950 font-black align-middle">2X</span>';
+            updateRank();
+
+            document.getElementById("start-screen").classList.add("hidden");
+            document.getElementById("result-screen").classList.add("hidden");
+            document.getElementById("game-screen").classList.remove("hidden");
+            switchPlayTab("bowling");
+
+            const showPinyin = document.getElementById("pinyin-toggle").checked;
+            ["以前", "之前", "以後", "之後", "前"].forEach(function (w) {
+                const pyEl = document.getElementById("pin-py-" + w);
+                if (pyEl) pyEl.style.display = showPinyin ? "block" : "none";
+            });
+
+            clearInterval(timerInterval);
+            updateTimerUI();
+            timerInterval = setInterval(function () {
+                timerSec--;
+                updateTimerUI();
+                if (timerSec <= 0) endGame();
+            }, 1000);
+
+            loadQuestion();
+        }
+
+        function updateTimerUI() {
+            const m = String(Math.floor(timerSec / 60)).padStart(2, "0");
+            const s = String(timerSec % 60).padStart(2, "0");
+            document.getElementById("hud-timer").textContent = m + ":" + s;
+        }
+
+        function loadQuestion() {
+            if (qIndex >= deck.length) {
+                endGame();
+                return;
+            }
+            isThrowing = false;
+            currentQ = deck[qIndex];
+            document.getElementById("hud-progress").textContent = "第 " + (qIndex + 1) + " / " + deck.length + " 題";
+            document.getElementById("question-text").innerHTML = currentQ.text.replace("＿＿＿", '<span class="text-amber-300 underline decoration-4 underline-offset-4">＿＿＿</span>');
+
+            const showPinyin = document.getElementById("pinyin-toggle").checked;
+            const showVi = document.getElementById("vi-toggle").checked;
+            document.getElementById("question-pinyin").textContent = currentQ.pinyin;
+            document.getElementById("question-pinyin").classList.toggle("hidden", !showPinyin);
+            document.getElementById("question-vi").textContent = "💡 " + currentQ.vi;
+            document.getElementById("question-vi").classList.toggle("hidden", !showVi);
+
+            document.getElementById("hint-banner").classList.add("hidden");
+            document.getElementById("next-bar").classList.add("hidden");
+
+            ["以前", "之前", "以後", "之後", "前"].forEach(function (w) {
+                document.getElementById("pin-" + w).classList.remove("pin-strike", "pin-shake");
+            });
+        }
+
+        // --- Throw Ball ---
+        function throwBall(choice, pinEl) {
+            if (!isPlaying || isThrowing) return;
+            isThrowing = true;
+            playRollSound();
+
+            const origin = document.getElementById("ball-origin").getBoundingClientRect();
+            const target = pinEl.getBoundingClientRect();
+            const ball = document.getElementById("rolling-ball");
+
+            const isCorrect = currentQ.accepted.indexOf(choice) !== -1;
+            const startX = origin.left + origin.width / 2;
+            const startY = origin.top + origin.height / 2;
+            const endX = isCorrect ? target.left + target.width / 2 : target.left + target.width / 2 + 52;
+            const endY = target.top + target.height / 2;
+
+            ball.style.transition = "none";
+            ball.style.left = startX + "px";
+            ball.style.top = startY + "px";
+            ball.style.opacity = "1";
+            ball.style.transform = "translate(-50%, -50%) scale(1)";
+
+            requestAnimationFrame(function () {
+                ball.style.transition = "left 0.42s cubic-bezier(0.22, 1, 0.36, 1), top 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s ease-in, opacity 0.25s ease";
+                ball.style.left = endX + "px";
+                ball.style.top = endY + "px";
+                ball.style.transform = "translate(-50%, -50%) scale(0.65) rotate(540deg)";
+            });
+
+            setTimeout(function () {
+                ball.style.opacity = "0";
+                if (isCorrect) {
+                    combo++;
+                    const mult = combo >= 3 ? 2 : 1;
+                    score += 10 * mult;
+
+                    const scoreEl = document.getElementById("hud-score");
+                    scoreEl.textContent = String(score);
+                    scoreEl.classList.remove("score-pop");
+                    void scoreEl.offsetWidth;
+                    scoreEl.classList.add("score-pop");
+
+                    document.getElementById("hud-combo").innerHTML = combo + '<span id="combo-badge" class="' + (combo >= 3 ? "" : "hidden") + ' ml-1 text-xs px-1.5 py-0.5 rounded bg-amber-300 text-slate-950 font-black align-middle">2X</span>';
+                    updateRank();
+                    playStrikeSound();
+                    pinEl.classList.add("pin-strike");
+
+                    document.getElementById("question-text").innerHTML = currentQ.text.replace("＿＿＿", '<span class="text-emerald-400 underline decoration-4 underline-offset-4">' + currentQ.accepted.join(" / ") + "</span>");
+                    showStrikeSign();
+                    launchFirework(endX, endY);
+
+                    document.getElementById("explain-vi").textContent = "✅ " + currentQ.vi;
+                    document.getElementById("explain-note").textContent = "📝 " + currentQ.explain;
+                    document.getElementById("next-bar").classList.remove("hidden");
+                } else {
+                    combo = 0;
+                    document.getElementById("hud-combo").innerHTML = '0<span id="combo-badge" class="hidden ml-1 text-xs px-1.5 py-0.5 rounded bg-amber-300 text-slate-950 font-black align-middle">2X</span>';
+                    playGutterSound();
+                    pinEl.classList.add("pin-shake");
+                    const hint = document.getElementById("hint-banner");
+                    hint.textContent = "Gutter ball! Gợi ý: " + currentQ.explain;
+                    hint.classList.remove("hidden");
+                    setTimeout(function () {
+                        pinEl.classList.remove("pin-shake");
+                        isThrowing = false;
+                    }, 480);
+                }
+            }, 430);
+        }
+
+        function nextQuestion() {
+            qIndex++;
+            loadQuestion();
+        }
+
+        function showStrikeSign() {
+            const p = PRAISES[Math.floor(Math.random() * PRAISES.length)];
+            document.getElementById("sign-zh").textContent = p.zh;
+            document.getElementById("sign-vi").textContent = p.vi;
+            const sign = document.getElementById("strike-sign");
+            sign.classList.remove("hidden", "strike-animate");
+            void sign.offsetWidth;
+            sign.classList.add("strike-animate");
+            setTimeout(function () { sign.classList.add("hidden"); }, 1350);
+        }
+
+        // --- Mode 2: Passage Cloze Check ---
+        function checkPassageAnswers() {
+            let correctCount = 0;
+            const fb = document.getElementById("passage-feedback");
+            fb.innerHTML = "";
+            PASSAGE_ANSWERS.forEach(function (item) {
+                const sel = document.getElementById("p-blank-" + item.id);
+                const val = sel.value;
+                const ok = item.valid.indexOf(val) !== -1;
+                if (ok) {
+                    correctCount++;
+                    sel.className = "mx-1 px-2 py-1 rounded-xl bg-emerald-900 border-2 border-emerald-400 text-emerald-200 font-bold text-lg focus:outline-none";
+                } else {
+                    sel.className = "mx-1 px-2 py-1 rounded-xl bg-rose-900 border-2 border-rose-400 text-rose-200 font-bold text-lg focus:outline-none";
+                }
+                const box = document.createElement("div");
+                box.className = "p-2.5 rounded-xl border " + (ok ? "bg-emerald-950/70 border-emerald-500/60 text-emerald-200" : "bg-rose-950/70 border-rose-500/60 text-rose-200");
+                box.innerHTML = "<b>(" + item.id + ") " + (ok ? "✅ Đúng" : "❌ Đáp án: " + item.valid.join(" / ")) + "</b> — " + item.note;
+                fb.appendChild(box);
+            });
+            fb.classList.remove("hidden");
+            const badge = document.getElementById("passage-score-badge");
+            badge.textContent = "Kết quả: " + correctCount + " / 7 câu đúng";
+            badge.classList.remove("hidden");
+            if (correctCount === 7) {
+                playStrikeSound();
+                launchFirework(window.innerWidth / 2, window.innerHeight / 2);
+            }
+        }
+
+        function resetPassage() {
+            for (let i = 1; i <= 7; i++) {
+                const sel = document.getElementById("p-blank-" + i);
+                sel.value = "";
+                sel.className = "mx-1 px-2 py-1 rounded-xl bg-slate-800 border-2 border-purple-400 text-amber-300 font-bold text-lg focus:outline-none";
+            }
+            document.getElementById("passage-feedback").classList.add("hidden");
+            document.getElementById("passage-score-badge").classList.add("hidden");
+        }
+
+        // --- End Game & Podium ---
+        function endGame() {
+            isPlaying = false;
+            clearInterval(timerInterval);
+
+            const name = document.getElementById("hud-player").textContent.replace("🎳 ", "");
+            leaderboard.push({ name: name, score: score });
+            leaderboard.sort(function (a, b) { return b.score - a.score; });
+            leaderboard = leaderboard.slice(0, 20);
+            try {
+                localStorage.setItem("bowling_grammar_lb", JSON.stringify(leaderboard));
+            } catch (e) {}
+
+            document.getElementById("result-name").textContent = name;
+            document.getElementById("result-score").textContent = String(score);
+
+            const podium = document.getElementById("podium-grid");
+            const medals = ["🥇 TOP 1", "🥈 TOP 2", "🥉 TOP 3"];
+            const styles = ["border-amber-300 bg-amber-400/20", "border-slate-300 bg-slate-300/15", "border-orange-500 bg-orange-500/20"];
+            podium.innerHTML = leaderboard.slice(0, 3).map(function (e, i) {
+                return '<div class="p-4 rounded-2xl border-2 ' + styles[i] + ' flex flex-col items-center">' +
+                    '<span class="font-black text-white text-sm mb-1">' + medals[i] + '</span>' +
+                    '<span class="text-5xl my-1">🎳</span>' +
+                    '<span class="font-black text-white text-lg">' + e.name + '</span>' +
+                    '<span class="font-black text-2xl text-amber-300 mt-1">' + e.score + ' pts</span>' +
+                    '</div>';
+            }).join("");
+
+            document.getElementById("game-screen").classList.add("hidden");
+            document.getElementById("result-screen").classList.remove("hidden");
+
+            for (let i = 0; i < 4; i++) {
+                setTimeout(function () {
+                    launchFirework(window.innerWidth * (0.2 + Math.random() * 0.6), window.innerHeight * (0.2 + Math.random() * 0.35));
+                }, i * 320);
+            }
+        }
+
+        function resetToStart() {
+            document.getElementById("result-screen").classList.add("hidden");
+            document.getElementById("start-screen").classList.remove("hidden");
+        }
+
+        // --- Modals ---
+        function openGrammarModal() { document.getElementById("grammar-modal").classList.remove("hidden"); }
+        function closeGrammarModal() { document.getElementById("grammar-modal").classList.add("hidden"); }
+        function openLeaderboardModal() {
+            const list = document.getElementById("leaderboard-list");
+            if (leaderboard.length === 0) {
+                list.innerHTML = '<p class="text-center text-slate-400 py-6">Chưa có kỷ lục nào. Hãy là người đầu tiên đạt Strike!</p>';
+            } else {
+                list.innerHTML = leaderboard.map(function (e, i) {
+                    return '<div class="flex items-center justify-between p-3 rounded-xl bg-slate-800 border border-slate-700">' +
+                        '<div class="flex items-center gap-3">' +
+                        '<span class="font-black text-pink-400 w-7">#' + (i + 1) + '</span>' +
+                        '<span class="text-2xl">🎳</span>' +
+                        '<p class="font-bold text-white">' + e.name + '</p>' +
+                        '</div>' +
+                        '<span class="font-black text-amber-300 text-xl">' + e.score + ' pts</span>' +
+                        '</div>';
+                }).join("");
+            }
+            document.getElementById("leaderboard-modal").classList.remove("hidden");
+        }
+        function closeLeaderboardModal() { document.getElementById("leaderboard-modal").classList.add("hidden"); }
+        function clearLeaderboard() {
+            leaderboard = [];
+            try { localStorage.removeItem("bowling_grammar_lb"); } catch (e) {}
+            openLeaderboardModal();
+        }
+
+        // --- Fireworks Canvas ---
+        const canvas = document.getElementById("firework-canvas");
+        const ctx = canvas.getContext("2d");
+        let particles = [];
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+
+        function launchFirework(x, y) {
+            const colors = ["#facc15", "#38bdf8", "#ec4899", "#10b981", "#a855f7"];
+            for (let i = 0; i < 38; i++) {
+                const a = (Math.PI * 2 * i) / 38;
+                const s = 2 + Math.random() * 5.5;
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(a) * s,
+                    vy: Math.sin(a) * s,
+                    alpha: 1,
+                    color: colors[i % colors.length],
+                    size: 2.5 + Math.random() * 3
+                });
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles = particles.filter(function (p) { return p.alpha > 0.02; });
+            particles.forEach(function (p) {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.09;
+                p.alpha -= 0.022;
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+            requestAnimationFrame(animate);
+        }
+
+        window.onload = function () {
+            animate();
+        };
+    </script>
+</body>
+</html>
